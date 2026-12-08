@@ -8,7 +8,7 @@ Panel Pterodactyl: https://onepay.web.id/
 
 <div align="center">
 
-  <img src="https://github.com/shirokocode/vid/blob/main/VID-20261202-WA0038.mp4" width="100%" style="aspect-ratio: 16/9; object-fit: cover; border-radius: 12px;" />
+  <img src="https://github.com/shirokocode/vid/blob/main/baner.gif" width="100%" style="aspect-ratio: 1/1; object-fit: cover; border-radius: 12px;" controls autoplay muted loop playsinline></video>
 
   <br>
 
