@@ -188,6 +188,7 @@ const stmts = {
   listGempaSubscribers: db.prepare(`SELECT chatJid FROM gempa_subscribers WHERE enabled = 1`),
 
   getSetting: db.prepare(`SELECT value FROM bot_settings WHERE key = ? LIMIT 1`),
+  listSettings: db.prepare(`SELECT key, value FROM bot_settings WHERE key LIKE ? ORDER BY key`),
   setSetting: db.prepare(`
     INSERT INTO bot_settings (key, value, updatedAt)
     VALUES (@key, @value, @updatedAt)
@@ -542,6 +543,9 @@ export const store = {
   setSetting: (key, value) => {
     stmts.setSetting.run({ key, value: String(value), updatedAt: Date.now() })
   },
+
+  // All settings whose key starts with the prefix (prefix must not contain % or _).
+  listSettings: (prefix) => stmts.listSettings.all(`${prefix}%`),
 
   isSelfMode: () => stmts.getSetting.get('self_mode')?.value === 'on'
 }

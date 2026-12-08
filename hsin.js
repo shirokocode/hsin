@@ -1,3 +1,9 @@
+/**
+CREATORE: RYUZEN 
+WHATSAPP CHANNEL: https://whatsapp.com/channel/0029Vb8uZFiDZ4LSSqvABo1S
+Panel Pterodactyl: https://onepay.web.id/
+**/
+
 // Credits
 // Script Hsin Asistent By ONEPAY-ID
 // Developer RyuZen
@@ -36,6 +42,8 @@ import { initGlobalErrorTrap } from './utils/errorHandler.js'
 import { handleMessages as initialHandleMessages } from './handler.js'
 import { pruneViewOnceCache } from './utils/myfunction.js'
 import { handleParticipantsUpdate } from './utils/welcome.js'
+import { handleAutoAccJoinRequest } from './utils/autoacc.js'
+import { startGroupTimer } from './utils/timergc.js'
 import ffmpeg from 'fluent-ffmpeg'
 import ffmpegPath from 'ffmpeg-static'
 
@@ -300,8 +308,16 @@ async function connectToWhatsApp(state, saveCreds, clearAuth, authMethod, phoneN
   })
 
   // Welcome / Left images (toggled per group with the welcome command)
+  // Group open/close timer (timergc) — always follows the newest socket after a reconnect
+  startGroupTimer(sock)
+
   sock.ev.on('group-participants.update', (update) => {
     handleParticipantsUpdate(sock, update).catch((err) => logger.error('Group participants handler failure', err))
+  })
+
+  // Per-group AutoACC: process join requests only when enabled.
+  sock.ev.on('group.join-request', (update) => {
+    handleAutoAccJoinRequest(sock, update).catch((err) => logger.error('AutoACC event handler failure', err))
   })
 
   // Messages Event Listener

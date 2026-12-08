@@ -1,3 +1,11 @@
+<!--
+/**
+CREATORE: RYUZEN 
+WHATSAPP CHANNEL: https://whatsapp.com/channel/0029Vb8uZFiDZ4LSSqvABo1S
+Panel Pterodactyl: https://onepay.web.id/
+**/
+-->
+
 <div align="center">
 
   <img src="https://github.com/shirokocode/vid/blob/main/VID-20261202-WA0038.mp4" width="100%" style="aspect-ratio: 16/9; object-fit: cover; border-radius: 12px;" />
@@ -12,7 +20,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  Hsin Asistent ── v1.1.0                                    │
+│  Hsin Asistent ── v1.2.0                                    │
 │  WhatsApp Multi-Device Autonomous Engine                     │
 │  Built on Shiroko-Baileys Modernized Socket Architecture     │
 └─────────────────────────────────────────────────────────────┘
@@ -54,6 +62,11 @@ Hsin Asistent is a lightweight, high-performance WhatsApp Multi-Device bot built
 | Sticker to Image | Converts a WhatsApp WebP sticker to a PNG image with `.toimg` (animated stickers export their first frame). |
 | YouTube Audio Player | Searches YouTube with `.play`, presents selectable results, and sends the selected audio as MP3. |
 | Dynamic Subfolder Plugins | Recursively discovers and mounts command modules from any subdirectory inside `./plugins/`, using the immediate subfolder name as the command category. |
+| Pinterest Search Carousel | Searches Pinterest images and presents available results in an interactive carousel using Shiroko-Baileys carousel components. |
+| Video to MP3 | Converts a replied or supplied video into MP3 audio through the `.tomp3` command. |
+| Group Administration | Provides `.promote`, `.demote`, and `.kick` commands with group membership and role validation. |
+| Per-Group AutoACC | Allows admins to enable or disable automatic join-request approval independently for each group; queued approvals are processed sequentially with a 3-second delay. |
+| Group Timer (TimerGC) | Schedules daily group close/open times in WIB, persists each group's schedule in SQLite settings, and retries failed group updates. |
 
 ## Directory Structure
 
@@ -77,9 +90,12 @@ hsin-asistent/
 │   ├── store.js                # SQLite session, contacts, groups, users & blacklist store
 │   ├── crmstore.js             # SQLite protobuf message & node persistence
 │   ├── sticker.js              # Sharp & FFmpeg Lanczos 3-pass WebP sticker engine
+│   ├── timergc.js              # Persistent daily group close/open scheduler (WIB)
 │   └── myfunction.js           # Core helpers: config loader, system info, media utilities
 └── plugins/
-    ├── downloader/            # TikTok mp3/mp4 downloader
+    ├── downloader/            # TikTok mp3/mp4 and video-to-MP3 tools
+    ├── group/                  # Group administration, AutoACC, TimerGC and moderation
+    ├── search/                 # Pinterest image search carousel
     ├── fun/                   # Brat, Brat2 (Canvas animated), BratG, FakeXNXX
     ├── general/               # Menu, Stats / System Telemetry
     ├── owner/                 # Blacklist manager, CRM Debugger Suite
@@ -133,7 +149,7 @@ Edit `config.json` to match your deployment:
 {
   "botName": "Hsin Asistent",
   "ownerName": "Ryuzen",
-  "botVersion": "1.1.0",
+  "botVersion": "1.2.0",
   "ownerNumbers": [
     "628138174768"
   ],
@@ -219,11 +235,56 @@ If the connection drops unexpectedly, the bot reconnects automatically. If the s
 | `fishing` / `mining` / `forage` / `chop` / `cooking` | rpg | Resource gathering and cooking activities | Registered RPG Users |
 | `pet` / `feed` / `adopsi` / `guild` / `keluarga` | rpg | Pet, guild, and family gameplay features | Registered RPG Users |
 | `lamar` / `terimalamar` / `tolaklamar` / `cerai` / `kencan` | rpg | RPG relationship and family interactions | Registered RPG Users |
+| `tomp3` | tools | Converts a video into MP3 audio | Registered Users |
+| `pin` / `pinterest` | search | Searches Pinterest and displays image results in a carousel | Registered Users |
+| `promote` / `demote` | group | Promotes a member to admin or demotes an admin; target can be mentioned or replied to | Group Admin / Bot Owner |
+| `kick` | group | Removes a group member by mention or replied message; only the bot owner can remove another group admin | Group Admin / Bot Owner |
+| `autoacc on/off/status` | group | Enables, disables, or checks per-group automatic approval of join requests; approvals are queued with a 3-second interval | Group Admin / Bot Owner |
+| `timergc <close> \| <open>` | group | Sets the daily group closing and opening schedule in WIB; `timergc off` disables it | Group Admin / Bot Owner |
 | `blacklist` / `unblacklist` | owner | Manages temporary or permanent user & group bans | Bot Owner Only |
 | `listblacklist` | owner | Displays active blacklist records and expiration dates | Bot Owner Only |
 | `fn` / `proto` / `lastchat` / `adn` | owner | Forensic CRM debugging suite for inspecting Protobuf & SQLite stanzas | Bot Owner Only |
 
 The menu is generated from successfully loaded plugin metadata. Commands that fail to load are not intended to appear as active commands. Exact aliases are defined by each plugin.
+
+## Group Automation & Administration (v1.2.0)
+
+### TimerGC
+
+`timergc` configures a recurring daily group schedule using the `Asia/Jakarta` timezone (WIB).
+
+```text
+.timergc 00:00 | 06:00
+.timergc
+.timergc off
+```
+
+- The first time is when the group is closed (admin-only messaging); the second is when it is opened again.
+- Both times use 24-hour `HH:MM` format; `HH.MM` is also accepted.
+- Schedules are stored in the existing SQLite settings store and survive process restarts.
+- The scheduler checks every 30 seconds and retries failed group updates after five minutes.
+- The bot needs sufficient group admin permissions to change group settings.
+
+### AutoACC
+
+```text
+.autoacc on
+.autoacc off
+.autoacc status
+```
+
+- The switch is stored independently for each group.
+- When enabled, join requests are queued and approved sequentially with a 3-second delay between successful approvals.
+- Enabling the feature also attempts to synchronize existing pending requests through the library's pending-request list API.
+- When disabled, automatic approvals are not performed; pending queue work is stopped at the next processing check.
+- The bot must be a group admin with permission to approve join requests.
+
+### Group moderation
+
+- `.promote @member` / `.demote @member` also accept a reply to the target's message.
+- `.kick @member` also accepts a reply to the target's message.
+- Admins can manage ordinary members. An admin cannot kick another admin; the configured bot owner can.
+- The bot must be a group admin for participant role changes and removals.
 
 ## Plugin Specification
 
@@ -262,6 +323,19 @@ The terminal uses a dedicated Unicode-based format with the following indicators
 | `[*]` | Info | General operational notices |
 | `[~]` | Process | Background tasks and cryptographic handshakes |
 | `[>]` | Running | Command dispatch and execution states |
+
+## Version 1.2.0 Update Notes
+
+This documentation revision carries forward the original v1.1.0 README and documents the v1.2.0 feature additions:
+
+- Video-to-MP3 conversion (`.tomp3`).
+- Pinterest image search carousel (`.pin` / `.pinterest`).
+- Group role management (`.promote` / `.demote`).
+- Group member removal (`.kick`) with owner-only override for removing admins.
+- Per-group AutoACC controls and sequential approval queue.
+- TimerGC daily group close/open scheduling in WIB.
+
+The command table and directory overview above describe these additions. Actual availability depends on the corresponding plugin and utility files being present in the deployed source tree.
 
 ## Acknowledgements
 

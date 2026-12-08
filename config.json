@@ -2,7 +2,7 @@
 {
   "botName": "Hsin Asistent",
   "ownerName": "RyuZen",
-  "botVersion": "1.1.0",
+  "botVersion": "1.2.0",
   "ownerNumbers": [
     "62895623055666"
   ],
@@ -17,7 +17,7 @@
     "list": ["!", ".", "/", "#", "?"]
   },
  "kyyzz": {
-  "apikey": "kyzz0277328837626",
+  "apikey": "isi_sendiri_apikey",
   "base": "https://api.kyzzz.xyz"
  },
  

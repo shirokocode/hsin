@@ -43,6 +43,22 @@ async function cacheIncomingViewOnce(m) {
 
 const groupCache = new Map()
 
+// "Tag SW": a member mentioned the group in their WhatsApp status, which drops this notice into the group.
+const STATUS_MENTION_WRAPPERS = [
+  'ephemeralMessage',
+  'viewOnceMessage',
+  'viewOnceMessageV2',
+  'viewOnceMessageV2Extension',
+  'documentWithCaptionMessage',
+  'editedMessage'
+]
+
+function isGroupStatusMention(message, depth = 0) {
+  if (!message || typeof message !== 'object' || depth > 4) return false
+  if ('groupStatusMentionMessage' in message) return true
+  return STATUS_MENTION_WRAPPERS.some((key) => isGroupStatusMention(message[key]?.message, depth + 1))
+}
+
 export async function handleMessages(sock, rawM, plugins) {
   if (!rawM.message && !rawM.key?.isViewOnce) return
 
@@ -127,6 +143,17 @@ export async function handleMessages(sock, rawM, plugins) {
   m.groupMetadata = groupMetadata
 
   logger.message(rawM, sock, groupMetadata)
+
+  // ─── ANTI TAG SW: delete "group mentioned in a status" notices ─────────────
+  if (
+    m.isGroup && !m.isFromMe && !m.isOwner && !m.isAdmin &&
+    m.isBotAdmin && !store.getBlacklist(m.chat) && store.getSetting(`antitagsw:${m.chat}`) === 'on' &&
+    isGroupStatusMention(rawM.message)
+  ) {
+    await sock.sendMessage(m.chat, { delete: m.key }).catch(() => {})
+    logger.info(`Anti tag SW deleted a status mention from ${m.pushName || m.senderNumber}`)
+    return
+  }
 
   // ─── ANTILINK: delete any link that is not YouTube or TikTok ───────────────
   if (
